@@ -1,10 +1,20 @@
 # Figma Desktop MCP Gateway
 
-A local bridge for AI-assisted design in Figma Desktop. Connect one or more MCP clients to a shared gateway, inspect an explicit Figma document, reuse components and tokens, build editable screens, and export previews. Design execution uses Figma's public Plugin API.
+Plugin de desarrollo para conectar un asistente MCP local con Figma Desktop. Puedes inspeccionar archivos, reutilizar instancias publicadas, crear pantallas editables con Auto Layout y exportar una vista previa. Los cambios se ejecutan en el archivo de Figma donde abriste el panel del plugin.
 
-## Install locally
+## Empieza aquí
 
-Use Node.js 22.13 or later and Figma Desktop with permission to edit a Figma Design file. An active Figma session is needed for live operations.
+| Si quieres…                                                          | Abre…                                                                                                                                                          |
+| -------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Clonar, instalar y conectar el plugin por primera vez                | [Instalación local](docs/installation/local.md)                                                                                                                |
+| Dar acceso al plugin desde Codex, Claude, Cursor, VS Code u OpenCode | [Configuración de clientes MCP](docs/installation/clients.md)                                                                                                  |
+| Probar la conexión y crear un primer marco                           | [Primera prueba y uso habitual](docs/user-guide/workflows.md#primera-prueba-en-un-borrador)                                                                    |
+| Crear una pantalla con un kit publicado, como Babilio UI Kit         | [Ejemplo completo con una librería](docs/user-guide/usar-una-libreria.md)                                                                                      |
+| Consultar herramientas, verificar el build o contribuir              | [Referencia MCP](docs/tool-reference/README.md) · [Pruebas de Figma Desktop](docs/developer-guide/desktop-verification.md) · [Contribuciones](CONTRIBUTING.md) |
+
+## Instalación rápida
+
+Necesitas Git, Node.js 22.13 o posterior, Figma Desktop y un archivo de Figma Design con permiso de edición. Desde una copia clonada del repositorio:
 
 ```sh
 npm ci
@@ -13,35 +23,27 @@ npm run setup
 npm run start
 ```
 
-1. In Figma Desktop open **Plugins → Development → Import plugin from manifest** and select `dist/figma-plugin/manifest.json`.
-2. On the same menu, run **Figma Desktop MCP Gateway** and paste the pairing code printed by setup. Keep the panel open while working on the file.
-3. Run `node dist/cli.js configure` for the absolute stdio command and arguments. Add them to your [client configuration](docs/installation/clients.md).
-4. Call `figma_workspace_list` in that client, select the intended document reference and call `figma_page_list` with `{"documentRef":"doc_…","params":{}}`.
-5. Use the panel's access selector when you need to create or edit. Mode starts at **Read only**. For isolated tests enable **Test only** before connecting and create a new page named `<nombre> - prueba IA`.
+1. Abre un borrador en Figma Desktop. En **Plugins → Development → Import plugin from manifest**, selecciona `dist/figma-plugin/manifest.json`.
+2. Ejecuta **Figma Desktop MCP Gateway** desde **Plugins → Development**. Para la primera prueba activa **Settings → Test only** con el panel desconectado. En **Overview**, pega el código que imprimió `npm run setup` y pulsa **Connect**.
+3. Ejecuta `node dist/cli.js configure` y usa las rutas que imprime para configurar un cliente MCP. El panel de Figma debe mostrar **Connected**.
+4. Pide al asistente que ejecute `figma_workspace_list` e identifique el borrador. Cambia **Document access** a **Read and create** para que pueda crear una página `Primer flujo - prueba IA`. Sigue la [primera prueba](docs/user-guide/workflows.md#primera-prueba-en-un-borrador). [Guía oficial de desarrollo de plugins de Figma](https://developers.figma.com/docs/plugins/plugin-quickstart-guide/)
 
-The plugin is imported as a development plugin and intended for local use. No Figma REST API token, AI provider account for the gateway, remote relay or Figma Community publication is required. Windows and macOS are official Figma Desktop platforms. Linux wrappers have their own compatibility limits. See the [installation and troubleshooting guide](docs/installation/local.md).
+El código de emparejamiento se usa en el panel de Figma. El cliente MCP arranca `dist/mcp.js` localmente por stdio. Cada operación sobre el lienzo identifica el documento por su `documentRef`, y la página o capa por su ID. Mantén abierto el panel mientras el asistente trabaja.
 
-## Work with a file
-
-- **Multiple files.** Launch the panel in each target file. Use **Workspace** to set an alias and copy its exact reference. If the editor closes a plugin when switching files, reopen it in the intended file and use **Resume a known reference** for the previous document. Live tools always require the exact `documentRef`.
-- **Design system.** Run `figma_catalog_sync` with selected page IDs, or use **Sync current page**. Find cached components, variables and styles with `figma_catalog_search` after closing the source file. Use local component IDs or accessible published keys for genuine instances.
-- **Mockup.** Consult the target's structure and tokens, pass a version-1 spec to `figma_design_screen` with `dryRun: true`, then build it and export the frame as PNG. See the [editable administration screen](examples/mockups/README.md).
-- **Sensitive edit.** Plan deletion with `figma_operation_prepare_delete`, review the plan in **Approvals**, then execute it using the initiating client. Plans expire after two minutes and are single-use.
-
-## Architecture
+## Cómo se conectan las piezas
 
 ```mermaid
 flowchart LR
-    A["AI clients"] -->|"MCP stdio"| M["Per-client MCP adapters"]
-    M -->|"Authenticated loopback WebSocket"| G["Shared gateway daemon"]
-    G <-->|"Local SQLite"| C["Catalog snapshots and activity"]
-    G <-->|"Paired loopback WebSocket or HTTP fallback"| U["Figma plugin React panel"]
-    U <-->|"Validated postMessage"| S["Figma plugin sandbox"]
-    S <-->|"Public Figma Plugin API"| F["Current design file"]
+    A["Cliente de IA"] -->|"MCP stdio"| M["Adaptador MCP local"]
+    M --> G["Gateway compartido en localhost"]
+    G <-->|"SQLite local"| C["Catálogos e historial"]
+    G <-->|"Conexión autenticada"| U["Panel del plugin"]
+    U <--> S["Plugin API de Figma"]
+    S <--> F["Archivo de Figma Design abierto"]
 ```
 
-The gateway binds only to loopback (`127.0.0.1` and, where available, `::1`). Independent plugin, adapter and administrator credentials authenticate both ends. The panel controls writes and can pause AI operations globally. The sandbox validates commands and applies document-level permissions again. See [Security](SECURITY.md) and [architecture decisions](docs/architecture/overview.md).
+El gateway escucha en loopback. El panel controla los permisos y las aprobaciones, y puede pausar las operaciones de IA. El catálogo conserva metadatos consultables después de cerrar un archivo. Una instancia publicada sigue enlazada a su componente principal cuando Figma concede acceso a su clave. [Arquitectura](docs/architecture/overview.md) · [Seguridad](SECURITY.md)
 
-## Develop
+## Verificación y desarrollo
 
-Use `npm run format`, `npm run lint`, `npm run typecheck`, `npm test` and `npm run package`. The [contribution guide](CONTRIBUTING.md) covers extending typed tools. See the [tool reference](docs/tool-reference/README.md), [workflows](docs/user-guide/workflows.md), [verification](docs/developer-guide/desktop-verification.md) and [implementation report](docs/implementation-report.md).
+Ejecuta `npm run format:check`, `npm run lint`, `npm run typecheck` y `npm test` para verificar los cambios. `npm run package` genera los paquetes locales. El [informe de implementación](docs/implementation-report.md) enumera lo verificado y el trabajo pendiente.
