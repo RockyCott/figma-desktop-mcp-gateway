@@ -1,66 +1,57 @@
-# Crear un ejemplo con una librería publicada
+# Usa tu prototipo y una librería compartida con la IA
 
-En este recorrido, el diseñador localiza dos componentes publicados y el asistente construye un frame que los usa como instancias nativas. El ejemplo sigue la prueba realizada con **Babilio UI Kit**, usando **Input group** para un adjunto y **Date picker** para una fecha. Puedes sustituirlos por cualquier par de componentes de una librería a la que tengas acceso.
+Vas a crear una pantalla para pedir vacaciones con un selector de fecha y un campo de formulario. Este ejemplo usa **Portal de operaciones** como prototipo y **Babilio UI Kit** como librería. Puedes seguirlo con otro kit y cambiar los nombres de los componentes.
 
-## 1. Prepara el archivo de destino
+Antes de empezar, verifica que ya completaste la [primera prueba de conexión](workflows.md#primera-prueba-en-un-borrador).
 
-1. Abre un borrador de **Figma Design**. Ejecuta el plugin con **Test only** activo y emparéjalo.
-2. Pide al cliente MCP que ejecute `figma_workspace_list` y confirma el `documentRef` del borrador.
-3. En **Overview**, activa **Read and create**. Pide al asistente que cree `Babilio UI Kit - prueba IA` mediante `figma_page_create`. Comprueba que Figma cambió a esa página y guarda su ID. La página debe crearla el plugin para que el modo de prueba la reconozca.
+## 1. Guarda el prototipo que la IA usará de referencia
 
-## 2. Habilita la librería en Figma
+1. Abre tu prototipo en **Figma Desktop**. Haz clic derecho en el lienzo y abre **Plugins → Development → Figma Desktop MCP Gateway**.
+2. Conecta el archivo con **Probar solo en páginas nuevas** desmarcado y deja **Solo lectura**.
+3. Abre la página que quieres usar como referencia, por ejemplo **Solicitudes**. En **Inicio**, despliega **Página actual · Elegir páginas** si quieres incluir más de una.
+4. Pulsa **Guardar para la IA**. Verás **Guardado para la IA** con un recuento. Puedes cerrar el plugin en el prototipo si solo quieres consultar lo guardado.
 
-En el borrador, abre **Assets → Manage libraries**, busca **Babilio UI Kit** y pulsa **Add to file** si la librería aún no está habilitada. Busca **Input group** y **Date picker** dentro de esa librería. Comprueba su origen en los detalles de cada componente. Necesitas acceso de lectura a la librería publicada y permiso para editar el borrador. [Añadir una librería a un archivo](https://help.figma.com/hc/en-us/articles/1500008731201-Add-or-remove-a-library-from-a-design-file)
+## 2. Guarda los componentes del kit
 
-## 3. Identifica una clave publicada para cada componente
+### Si puedes abrir el archivo fuente de la librería
 
-Si ya tienes un catálogo sincronizado con una clave válida, busca la entrada con `figma_catalog_search`. Si estás empezando o quieres una variante exacta, usa una instancia de referencia:
+1. En el prototipo, abre **Assets → Libraries**, selecciona el kit y pulsa **Open file**. También puedes abrirlo directamente desde su enlace en Figma.
+2. Ejecuta el plugin en el archivo fuente. Conéctalo con la opción de prueba desmarcada y el permiso **Solo lectura**.
+3. En **Inicio**, elige las páginas de componentes. Para este ejemplo podrían llamarse **Formularios** y **Fechas**. Pulsa **Guardar para la IA**.
+4. Abre **Archivos guardados**, selecciona la copia de la librería, elige **Componentes**, escribe `Date picker` o `Input group` y pulsa **Buscar**. Deberías ver los nombres que existan en tu kit. Figma verifica si un componente del archivo fuente se puede importar al insertarlo.
+5. Deja el archivo fuente abierto si la IA necesita inspeccionarlo en vivo. Para buscar componentes en la copia, puedes cerrarlo.
 
-1. En **Assets**, abre **Input group** y selecciona **Insert instance**. Déjalo seleccionado en la página de prueba.
-2. Pide al asistente que lea la selección con `figma_selection_get` y que inspeccione el ID devuelto con `figma_node_inspect`. En `result.value.root.component` debe encontrar `key`, `remote: true` y el nombre del componente principal o variante. Guarda la clave en el contexto de la tarea.
-3. Repite la operación para **Date picker**. En la prueba se usaron la variante predeterminada de **Input group** y la variante **Año + días** de **Date picker**.
+### Si solo ves la librería en Assets
 
-Este paso da al plugin la referencia que necesita para importar el componente. El buscador de **Assets** de Figma permite explorar visualmente la librería. Una clave extraída de una instancia o catálogo sirve para solicitar la importación y sigue sujeta al acceso de la cuenta de Figma. [Insertar instancias en Figma](https://help.figma.com/hc/en-us/articles/360039150173-Create-and-insert-component-instances) · [API de importación de componentes](https://developers.figma.com/docs/plugins/api/figma/#team-library)
+1. Abre un **borrador nuevo**. En el plugin, activa el modo de prueba, conecta el borrador y elige **Ajustes → Leer y crear**.
+2. En el chat, pide: «Crea una página nueva en mi borrador llamada “Componentes del kit - prueba IA” y déjala abierta». El plugin debe crear la página para que el modo de prueba la pueda usar.
+3. En Figma, abre **Assets** en la barra lateral izquierda. Pulsa el icono de **Libraries**, busca **Babilio UI Kit**, abre el kit y pulsa **Add to file** si aún no está añadido. Si el kit no aparece en un borrador, revisa el acceso a librerías en los ajustes de tu cuenta. [Añadir una librería en Figma](https://help.figma.com/hc/en-us/articles/1500008731201-Add-or-remove-a-library-from-a-design-file) · [Habilitar librerías en borradores](https://help.figma.com/hc/en-us/articles/360038743434-Enable-access-to-libraries-in-your-drafts)
+4. En **Assets**, busca **Date picker** y arrástralo a la página de prueba. Repite con **Input group**. Si hay variantes, arrastra la que quieras usar. [Capturas oficiales de Assets e inserción de instancias](https://help.figma.com/hc/en-us/articles/360039150173-Create-and-insert-component-instances)
+5. Vuelve a **Inicio** del plugin y pulsa **Guardar para la IA**. Después abre **Archivos guardados**, selecciona la copia **Componentes del kit - prueba IA** por su nombre de página y busca los dos componentes. Cuando Figma permite resolver la instancia, aparece como **Componente · Publicado**. Puedes guardar más instancias en otra tanda si necesitas ampliar la selección.
 
-## 4. Construye la muestra por MCP
+Las capturas usan un prototipo y una librería de ejemplo. Los botones son los mismos que verás con tu equipo.
 
-Después de obtener las dos claves, puedes darle este mensaje al asistente:
+![Archivos guardados con una búsqueda que encuentra Date picker como componente publicado de la librería](../images/buscar-en-libreria.png)
 
-> En la página «Babilio UI Kit - prueba IA» del borrador que acabamos de verificar, crea un frame editable llamado «Solicitud operativa». Deja espacio para dos tarjetas en Auto Layout. La tarjeta «Adjunto» debe usar la clave publicada de Input group y «Fecha de registro» la de Date picker. Inserta cada instancia con `figma_component_use` dentro de su tarjeta. Conserva sus variantes, verifica que ambas apunten a los componentes publicados que inspeccionamos y exporta el frame en PNG.
+## 3. Pide una pantalla de prueba que use ambos archivos
 
-El asistente crea el frame y las tarjetas con `figma_node_create`, o prepara el layout con `figma_design_screen`. Cada tarjeta devuelve un ID distinto que se usa como `parentId`. Estos son los argumentos de `figma_component_use` para una inserción. Sustituye la referencia, el ID de la tarjeta y la clave por los valores que devolvió tu sesión:
+Mantén conectado el **borrador de destino**. Añade allí la librería desde **Assets → Libraries** si aún falta. En **Ajustes**, elige **Leer y crear**. Si seguiste ambos recorridos en el mismo borrador, puedes dejar abierto el plugin y usar una segunda página de prueba.
 
-```json
-{
-  "documentRef": "doc_aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
-  "params": {
-    "parentId": "2:20",
-    "key": "CLAVE_PUBLICADA_OBTENIDA_DE_LA_INSTANCIA",
-    "name": "Input group"
-  }
-}
-```
+Pega este mensaje en la IA y cambia los nombres entre comillas por los que usaste:
 
-Usa la misma referencia de documento al insertar **Date picker**, con el ID de su tarjeta y su propia clave. Las instancias que insertaste manualmente sirven como referencias. Las que debe entregar el asistente son las que quedaron dentro del frame nuevo.
+> Usa Figma Gateway. Consulta la copia de «Portal de operaciones» para entender el flujo de solicitudes. Busca «Date picker» e «Input group» en la última copia de «Babilio UI Kit» o en la página guardada «Componentes del kit - prueba IA». En el borrador de Figma que tengo conectado, crea una página nueva llamada «Solicitud de vacaciones - prueba IA». Crea allí un frame editable con Auto Layout, el título «Solicitar vacaciones» y una instancia publicada de cada componente que encontraste. Si falta alguno o Figma no permite importarlo, dime cuál falta antes de sustituirlo. Usa los archivos originales solo como referencia.
 
-## 5. Comprueba el resultado en el editor
+Al terminar, deberías ver en Figma:
 
-- En **Layers**, confirma que dentro de «Solicitud operativa» estén las instancias de **Input group** y **Date picker**.
-- Pide `figma_node_inspect` para cada ID creado por `figma_component_use`. Comprueba `type: "INSTANCE"`, `component.remote: true` y que `component.key` coincida con la clave original. El panel de propiedades de Figma debe seguir mostrando la librería y las opciones de variante.
-- Abre el PNG de `figma_export_node` para comprobar que los componentes caben en el frame. Si hace falta cambiar el layout, inspecciona sus contenedores y autoriza **Read and edit** para ajustar solo las capas del ejemplo.
+1. La página **Solicitud de vacaciones - prueba IA** en tu borrador.
+2. Un frame con el título y dos capas de tipo instancia.
+3. Al seleccionar cada instancia, el icono de rombo de instancia y las propiedades del componente en el panel de diseño. Puedes pedir a la IA que confirme el componente principal y exporte una vista previa.
 
-### Si un componente no se puede importar
+## 4. Mantén al día lo que la IA ve
 
-| Caso                                                        | Qué hacer                                                                                                                                                                                                                                       |
-| ----------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| El kit no aparece en **Assets**                             | Busca en **Manage libraries**. Verifica que la librería esté publicada, que tengas acceso y que la hayas añadido al borrador.                                                                                                                   |
-| La búsqueda devuelve varios componentes con el mismo nombre | Abre los detalles de **Assets**, confirma el origen, elige la variante que necesitas e inspecciona una nueva instancia de referencia.                                                                                                           |
-| `COMPONENT_NOT_IMPORTABLE`                                  | Comprueba que pasaste `component.key` del componente principal. El `nodeId` de la instancia y el ID de un conjunto de variantes son referencias distintas. Si la publicación o los permisos cambiaron, vuelve a elegir un componente accesible. |
-| El componente es local al archivo fuente                    | Si necesitas un vínculo reutilizable entre archivos, comprueba con el equipo qué componentes se publican. En el mismo archivo, `figma_component_use` también acepta `componentId` de un componente local.                                       |
-| Figma lista el componente, pero el asistente no lo ve       | Inserta la referencia en la página de prueba activa. Confirma el `documentRef` y ejecuta `figma_selection_get` con esa instancia seleccionada.                                                                                                  |
+- **Cambió tu prototipo.** Vuelve al archivo, elige las mismas páginas y pulsa **Actualizar copia para la IA**.
+- **El equipo actualizó la librería.** Revisa las actualizaciones desde **Assets → Libraries** en Figma. Luego actualiza la copia del archivo fuente o la página de instancias que guardaste.
+- **Guardado parcial.** Guarda un grupo más pequeño de páginas o una página con las instancias concretas que necesitas. Si falta un componente publicado, vuelve a arrastrarlo desde **Assets** y actualiza esa copia.
+- **La IA encuentra el nombre pero no lo puede colocar.** Revisa el kit y los permisos en el borrador de destino. Usa la variante exacta y comprueba que la capa de referencia siga siendo una instancia conectada al componente principal.
 
-## Guardar un catálogo para el próximo uso
-
-Si puedes abrir el archivo fuente y tienes autorización para catalogarlo, ejecuta el plugin allí con **Read only**. Para catalogar páginas existentes de la librería, usa la sesión normal del plugin con **Test only** desactivado. Identifica las páginas de componentes con `figma_page_list` y sincronízalas con `figma_catalog_sync`, pasando el `documentRef` del archivo fuente y sus `pageIds`. Guarda el `catalogId`.
-
-En la próxima sesión puedes buscar por nombre con `figma_catalog_search` aunque el archivo fuente esté cerrado. Revisa el origen, la fecha de extracción y la importabilidad de la entrada. Usa el `documentRef` del **destino** al crear la instancia. El catálogo contiene metadatos y claves y Figma verifica el permiso de importación de cada clave.
+Figma da acceso al plugin archivo por archivo. La vista **Archivos guardados** reúne tus copias locales. Para usar un componente de otra librería, Figma debe conceder acceso en el archivo de destino. Las variables de librerías habilitadas dependen del soporte de Figma y el acceso del usuario. [API de librerías de Figma](https://developers.figma.com/docs/plugins/api/figma-teamlibrary/)

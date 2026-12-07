@@ -2,7 +2,7 @@
 
 ## Procedure
 
-Use a new draft, enable **Test only** in the disconnected panel and create a new page named `<nombre> - prueba IA`. The sandbox tracks pages created during that plugin run and checks the suffix on every targeted operation.
+Use a new draft, enable **Probar solo en páginas nuevas, sin tocar mi diseño** in the disconnected panel and create a new page named `<nombre> - prueba IA`. The sandbox tracks pages created during that plugin run and checks the suffix on every targeted operation.
 
 | Check                    | Expected behavior                                                                                                                                            |
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |

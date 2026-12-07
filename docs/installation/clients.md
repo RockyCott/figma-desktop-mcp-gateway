@@ -1,6 +1,6 @@
-# Configurar un cliente MCP local
+# Otros asistentes de IA compatibles
 
-El plugin abierto en Figma atiende al archivo de diseño. El cliente de IA descubre y ejecuta herramientas lanzando el adaptador local por **stdio**.
+Para Codex en la app de escritorio, sigue la [instalación ilustrada](local.md#4-añade-la-conexión-en-tu-asistente). Si ya usas otro asistente, configúralo una sola vez para todos tus archivos. El plugin abierto en Figma atiende al archivo de diseño. El cliente de IA descubre y ejecuta herramientas lanzando el adaptador local por **stdio**.
 
 ## Obtén las rutas
 
@@ -10,7 +10,7 @@ Desde la raíz de la copia compilada o del runtime extraído, ejecuta:
 node dist/cli.js configure
 ```
 
-El resultado contiene `command`, con la ruta absoluta del ejecutable de Node, y `args`, con la ruta absoluta de `dist/mcp.js`. Usa esos valores en la configuración del cliente. Mantén el ejecutable y el script como argumentos separados aunque sus rutas tengan espacios. Si cambiaste `FIGMA_GATEWAY_HOME` o `FIGMA_GATEWAY_PORT`, añade esas variables a la configuración del servidor MCP con los mismos valores de la instalación local. El código de emparejamiento se pega únicamente en Figma.
+El resultado contiene `command`, con la ruta absoluta del ejecutable de Node, y `args`, con la ruta absoluta de `dist/mcp.js`. Usa esos valores en la configuración del cliente. Mantén el ejecutable y el script como argumentos separados aunque sus rutas tengan espacios. Si cambiaste `FIGMA_GATEWAY_HOME` o `FIGMA_GATEWAY_PORT`, añade esas variables a la configuración del servidor MCP con los mismos valores de la instalación local. El código de conexión se pega únicamente en Figma.
 
 ## Ejemplo con Codex CLI
 

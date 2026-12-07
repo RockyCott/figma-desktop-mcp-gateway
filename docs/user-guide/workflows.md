@@ -1,57 +1,65 @@
-# Usar el plugin en Figma Desktop
+# Tu primera prueba con Figma y la IA
 
 ## Primera prueba en un borrador
 
-Completa la [instalación](../installation/local.md) y la [configuración del cliente MCP](../installation/clients.md). Abre el borrador en Figma Desktop, ejecuta el plugin con **Test only** activo y verifica que el panel muestre **Connected**.
+Completa la [instalación y conexión](../installation/local.md) en un borrador nuevo de **Figma Design**. El panel debe mostrar **Conectado** y debes haber marcado **Probar solo en páginas nuevas, sin tocar mi diseño** antes de conectar.
 
-| Paso                     | Qué haces                                                                                                                                                                                                                                 | Qué deberías ver                                                              |
-| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| 1. Identifica el archivo | Pide al asistente que ejecute `figma_workspace_list` y te muestre el nombre, `documentRef` y estado del borrador.                                                                                                                         | El borrador esperado aparece con `status: "connected"`.                       |
-| 2. Autoriza creación     | En **Overview → Document access**, elige **Read and create**.                                                                                                                                                                             | El panel muestra el modo nuevo.                                               |
-| 3. Crea la página        | Pide al asistente que ejecute `figma_page_create` con el nombre `Primer flujo - prueba IA`.                                                                                                                                               | Figma crea y activa esa página en el borrador. La herramienta devuelve su ID. |
-| 4. Crea capas editables  | Pide un frame `Prueba del gateway` de 420 × 160 con Auto Layout vertical y un texto que diga «Conexión verificada». El asistente usa `figma_node_create` con el ID de página como `parentId`, luego el ID del frame como padre del texto. | En **Layers** ves el frame y el texto por separado.                           |
-| 5. Revisa el resultado   | Pide `figma_node_inspect` para confirmar el texto y `figma_export_node` en PNG para revisar el frame.                                                                                                                                     | Obtienes los IDs de las capas y una imagen del resultado.                     |
+| Paso                             | Dónde haces clic o qué envías                                                                            | Qué debes ver                                                                   |
+| -------------------------------- | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
+| 1. Comprueba la lectura          | En **Inicio**, pulsa **Copiar mensaje de prueba**. Pégalo y envíalo en el chat de tu IA.                 | La IA dice el nombre del borrador abierto.                                      |
+| 2. Permite crear                 | En el plugin abre **Ajustes → Qué puede hacer la IA** y elige **Leer y crear**.                          | El pie del panel muestra **Leer y crear**.                                      |
+| 3. Pide un cambio aislado        | Copia el mensaje de abajo y envíalo a la IA.                                                             | Aparece la página **Primer flujo - prueba IA** en la lista de páginas de Figma. |
+| 4. Guarda la prueba              | Abre **Inicio** en el plugin. En la página **Primer flujo - prueba IA**, pulsa **Guardar para la IA**.   | Aparece **Guardado para la IA** y el número de elementos.                       |
+| 5. Confirma qué quedó disponible | Abre **Archivos guardados**, elige la copia de tu borrador, selecciona **Pantallas** y pulsa **Buscar**. | Aparece **Prueba del gateway** en la lista.                                     |
 
-Puedes pegar este mensaje en el cliente MCP después de activar **Read and create**:
+> Usa Figma Gateway en mi borrador de Figma. Crea una página nueva llamada «Primer flujo - prueba IA». Dentro de esa página, crea un frame llamado «Prueba del gateway» de 420 × 160 con Auto Layout vertical y un texto editable que diga «Conexión verificada». Dime dónde verlo en Figma. Trabaja solo en la página que acabas de crear.
 
-> Usa Figma Desktop MCP Gateway. Lista los documentos conectados y elige el borrador que tengo abierto. Si hay varios candidatos, pídeme el nombre exacto. Crea una página llamada «Primer flujo - prueba IA». Solo en esa página, crea un frame de 420 × 160 con Auto Layout vertical y el texto editable «Conexión verificada». Inspecciona el frame, exporta un PNG y dime el nombre de la página y el ID del frame.
+En Figma haz clic en la página **Primer flujo - prueba IA**. En la lista de capas, despliega **Prueba del gateway**. Puedes seleccionar su texto y cambiarlo como cualquier texto de Figma.
 
-Para una prueba más amplia, sigue [el ejemplo editable de administración](../../examples/mockups/README.md) o pasa directamente a [reutilizar una librería publicada](usar-una-libreria.md).
+Si Figma rechaza la creación, comprueba que elegiste **Leer y crear** y que la IA incluyó el sufijo exacto ` - prueba IA`. El modo de prueba reconoce las páginas que el plugin crea durante esa sesión. Si cierras el panel y vuelves a abrirlo, crea una nueva página de prueba con otro nombre para seguir trabajando en ese modo.
 
-## Elige el documento y el permiso adecuado
+## Guarda tus prototipos de trabajo
 
-Abre el plugin en el archivo de destino. `figma_workspace_list` muestra los archivos conocidos y su estado. Usa el `documentRef` del archivo conectado. Luego usa `figma_page_list` y `figma_node_search` para encontrar los IDs locales de página y capa. Una selección también sirve como punto de partida con `figma_selection_get`.
+1. Abre el archivo original en Figma Desktop, ejecuta el plugin y conéctalo con la opción de prueba desmarcada. Deja **Solo lectura** para compartir información con la IA sin escribir en el lienzo.
+2. Abre la página de tu flujo. Pulsa **Guardar para la IA**. Para incluir varias, despliega **Página actual · Elegir páginas**, marca las que quieras y guarda. Puedes guardar hasta 12 páginas en una tanda.
+3. En **Archivos guardados** elige la copia. Para ver pantallas, selecciona **Pantallas** y pulsa **Buscar**. Si guardaste dos grupos del mismo archivo, verás una copia por cada grupo.
+4. Abre el siguiente prototipo y repite. El mismo asistente podrá consultar todos los que hayas guardado en este equipo.
 
-| Acceso en el panel             | Para qué sirve                                                                                                                      |
-| ------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------- |
-| **Read only**                  | Inspeccionar páginas, capas y selecciones, validar un layout con `dryRun: true` y exportar PNG. Es el modo inicial.                 |
-| **Read and create**            | Crear páginas, frames, textos e instancias. Usa este modo para los ejemplos en un borrador.                                         |
-| **Read and edit**              | Editar y reorganizar capas existentes, cambiar de página y pedir que el asistente enfoque una selección.                            |
-| **Full access with approvals** | Preparar una eliminación. La persona revisa el plan en **Approvals** de Figma y el cliente que lo preparó ejecuta el plan aprobado. |
+![Panel conectado mostrando la página del prototipo y la opción Guardar para la IA](../images/guardar-para-la-ia.png)
 
-**Test only** restringe las operaciones dirigidas a páginas o capas a las páginas que el plugin creó durante su ejecución actual con el sufijo ` - prueba IA`. Las operaciones sobre estilos y variables de todo el archivo quedan fuera de este modo. Para trabajar en un archivo real, desconecta, desactiva **Test only**, vuelve a conectar e indica al asistente el archivo, la página y las capas concretas que puede tocar. Usa **Pause AI** si necesitas detener nuevas operaciones mientras revisas el lienzo.
+> Usa Figma Gateway. Revisa la copia guardada de «Portal de operaciones». Dame una lista de las pantallas del flujo «Solicitudes» y dime qué información estás tomando de la copia. Si necesitas inspeccionar una capa o interacción en vivo, dime qué archivo debo abrir.
 
-## Pedir un trabajo real
+Una copia incluye nombres de páginas y pantallas, puntos de inicio del prototipo, componentes y metadatos de diseño que el plugin logró leer. Para inspeccionar capas concretas o hacer cambios, abre el archivo con el plugin conectado. Las copias se guardan en tu equipo, se actualizan cuando tú pulsas el botón y pueden compartir información con el asistente que las consulta. Para usar una librería junto al prototipo, sigue el [ejemplo con un kit compartido](usar-una-libreria.md).
 
-- **Inspeccionar.** «En el archivo Portal interno, revisa el frame que tengo seleccionado. Identifica su Auto Layout, componentes y estilos, y dime qué cambiarías». El asistente parte de `figma_selection_get` y `figma_node_inspect`.
-- **Crear con un sistema de diseño.** «En el borrador, crea una pantalla de solicitud operativa usando el selector de fecha y el grupo de adjuntos de nuestra librería. Pídeme las referencias que necesites para identificar los componentes publicados». Sigue [el recorrido con una librería](usar-una-libreria.md).
-- **Editar.** «En la página Checkout, ajusta el espaciado del frame seleccionado a 24 y conserva sus instancias. Exporta un PNG para revisar el cambio». Identifica los IDs de destino antes de editar. Si la operación propone eliminar capas, revisa el plan en **Approvals**.
-- **Consultar un catálogo sin abrir el archivo fuente.** «Busca el componente de paginación en el último catálogo del sistema de diseño». El cliente puede usar `figma_catalog_list` y `figma_catalog_search`. Para insertar una entrada del catálogo, confirma que Figma permite importarla en el archivo de destino.
+## Elige qué puede hacer la IA
 
-Para pantallas complejas, pide primero `figma_design_screen` con `dryRun: true`, revisa el plan y luego permite la ejecución. Ese paso valida la especificación, las fuentes y la estructura. Las claves de las instancias publicadas se comprueban cuando Figma realiza la importación.
+| En Ajustes elige…                    | Úsalo para…                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------- |
+| **Solo lectura**                     | Consultar, guardar páginas, inspeccionar o exportar. Es el permiso inicial.                       |
+| **Leer y crear**                     | Añadir páginas, pantallas, textos e instancias. Úsalo para la primera prueba.                     |
+| **Leer y editar**                    | Ajustar capas existentes. Indica el archivo y la página concretos en el chat.                     |
+| **Acceso completo con aprobaciones** | Solicitar eliminaciones. Revisa la solicitud y aprueba solo la capa prevista en **Aprobaciones**. |
+
+Pulsa **Pausar IA** en **Ajustes** si quieres detener nuevas operaciones mientras revisas el lienzo. Usa **Reanudar IA** para continuar.
 
 ## Exportar y revisar
 
-Con `figma_export_node`, pasa el `nodeId` del frame y `format: "PNG"`. Inspecciona también las capas si necesitas saber si el resultado conserva instancias editables. Si tu cliente no muestra imágenes, puedes guardar la exportación desde la terminal con las referencias reales:
+Selecciona el frame que quieras ver y pide en el chat: «Exporta como PNG el frame que tengo seleccionado y dime su nombre». Si tu asistente puede mostrar imágenes, verás la vista previa en el chat. También puedes pedir al asistente el identificador del archivo y del frame para guardar la imagen desde la terminal:
 
 ```sh
-node dist/cli.js export "DOCUMENT_REF" "FRAME_ID" PNG
+node dist/cli.js export "REFERENCIA_DEL_ARCHIVO" "ID_DEL_FRAME" PNG
 ```
 
-El comando devuelve la ruta local en `path`. Si la exportación excede los límites, reduce `scale` en `figma_export_node` o exporta una sección más pequeña.
+La salida muestra la ruta del PNG en `path`. Si la imagen es demasiado grande, pide que se exporte a menor escala.
 
-## Recuperar una sesión o un cambio pendiente
+## Volver a vincular el mismo archivo
 
-Al cambiar de archivo o cerrar el panel, es posible que tengas que volver a ejecutar el plugin. Abre el documento correcto y recupera su referencia con [Workspace → Resume a known reference](../installation/local.md#actualizar-cerrar-y-recuperar-una-conexión). Un catálogo sincronizado se puede consultar incluso si su documento fuente está desconectado.
+En algunas instalaciones Figma no proporciona al plugin un identificador reutilizable. Antes de cerrar ese archivo, abre **Ajustes → Opciones avanzadas → Copiar referencia del archivo** y guarda ese texto junto al nombre del archivo.
 
-Si una escritura devuelve `OPERATION_STATE_UNKNOWN`, usa `figma_operation_status` con el ID disponible y revisa el lienzo. Determina si el cambio ya se aplicó antes de volver a pedirlo. Para una eliminación, el plan caduca a los dos minutos y se usa una sola vez. Si cambia el estado del archivo, prepara y revisa un plan nuevo.
+1. Vuelve a abrir el **mismo archivo** de Figma y ejecuta el plugin.
+2. En **Inicio**, antes de conectar, despliega **Volver a vincular un archivo guardado**. Pega la referencia en **Referencia guardada del archivo**.
+3. Pulsa **Conectar este archivo**. Elige las mismas páginas de la copia anterior y pulsa **Actualizar copia para la IA**.
+
+Si guardaste por error dos copias separadas, abre **Archivos guardados**, selecciona la que sobra y confirma **Eliminar**. Esta acción borra la copia local y sus versiones.
+
+Si la IA pierde la conexión mientras trabaja, revisa **Ajustes → Ver actividad** y el lienzo antes de repetir el pedido. El cambio puede haberse aplicado justo antes de perder la conexión.
