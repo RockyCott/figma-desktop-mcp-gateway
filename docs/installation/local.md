@@ -1,0 +1,19 @@
+# Local install and troubleshooting
+
+Clone the repository, run `npm ci`, `npm run build`, `npm run setup` and `npm run start`. Setup prints the exact manifest path and the pairing code for the plugin. Keep the compiled plugin directory at the path imported in Figma. The local stdio entry is `dist/mcp.js`, and local CLI commands run as `node dist/cli.js <command>`.
+
+An extracted runtime archive supports `npm ci --omit=dev` followed by `node dist/cli.js setup` and `node dist/cli.js start`. The plugin ZIP includes its own manifest and both bundles. Import it locally. The runtime and plugin archives must share a port and a compatible protocol version.
+
+| Symptom                                       | Check                                                                                                                                                                                    |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Figma does not list the plugin                | Use Figma Desktop and the **Development** submenu in a Design file. Import the compiled manifest, and retain its containing folder.                                                      |
+| Disconnected / pairing code mismatch          | Run `npm run doctor` and compare ports. Use the current plugin pairing code from setup. A foreign process on the port cannot authenticate.                                               |
+| Address conflict                              | Choose another loopback port. Set `FIGMA_GATEWAY_PORT` identically for the build, CLI and client environment. Re-import the newly generated manifest if Figma still uses older settings. |
+| Permission denied                             | Enable the required access mode on the intended document. Check global pause and Figma editor permissions.                                                                               |
+| File known but offline                        | Open the intended file in Figma Desktop and run the plugin. In **Workspace**, optionally enter the prior document reference before pairing.                                              |
+| Font unavailable                              | Use `figma_text_fonts` and choose an available family and style. Install the appropriate font in the OS where applicable.                                                                |
+| Build works but plugin will not pair on Linux | Check the unofficial wrapper's development-plugin and iframe WebSocket support. Reproduce on an official macOS or Windows desktop if needed.                                             |
+
+The data directory defaults to `~/.figma-desktop-mcp`. Override with `FIGMA_GATEWAY_HOME` in the daemon and MCP client environments. `FIGMA_GATEWAY_TIMEOUT` controls the gateway timeout in milliseconds (default 45,000). The CLI supports `status`, `doctor`, `clients`, `documents`, `catalogs`, `catalog-import`, `catalog-export`, `catalog-delete <ID> --confirm`, `export`, `install-skills <directory>`, and `stop`. Exports use generated filenames inside the data directory. The setup command does not edit AI client configuration.
+
+Use a supported Figma Desktop build on macOS or Windows. On Arch Linux and Wayland, wrapper support depends on its packaging, bundled Chromium, local fonts and system file picker. The companion daemon is usable on Linux with a compatible Figma wrapper. See [the latest recorded desktop verification](../developer-guide/desktop-verification.md). [Figma plugin quickstart](https://developers.figma.com/docs/plugins/plugin-quickstart-guide/) · [Official downloads](https://www.figma.com/downloads/)

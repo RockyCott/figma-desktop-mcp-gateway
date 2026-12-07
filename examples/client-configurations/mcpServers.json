@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "figma-gateway": {
+      "command": "/absolute/path/to/node",
+      "args": ["/absolute/path/to/figma-desktop-mcp-gateway/dist/mcp.js"]
+    }
+  }
+}
