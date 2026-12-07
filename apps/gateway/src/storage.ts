@@ -19,6 +19,7 @@ type DocumentEntry = z.infer<typeof documentEntry>;
 type ActivityEntry = z.infer<typeof activityEntry>;
 export class Storage {
   private readonly db;
+  private panelCatalogCache?: ReturnType<Storage["readPanelCatalogs"]>;
 
   constructor(directory: string) {
     const path = join(directory, "workspace.sqlite");
@@ -113,6 +114,33 @@ export class Storage {
       );
   }
 
+  panelCatalogs() {
+    return (this.panelCatalogCache ??= this.readPanelCatalogs());
+  }
+
+  private readPanelCatalogs() {
+    const scopes = this.db
+      .prepare(
+        `
+      SELECT catalog.id, json_extract(snapshot.value, '$.pages') AS pages,
+        json_extract(snapshot.value, '$.complete') AS complete
+      FROM catalog JOIN snapshot USING (id, version)
+    `,
+      )
+      .all();
+    const byId = new Map(scopes.map((row) => [row.id, row]));
+    return this.catalogs().map((catalog) => {
+      const scope = byId.get(catalog.id);
+      return {
+        ...catalog,
+        pages: scope
+          ? catalogSnapshot.shape.pages.parse(JSON.parse(String(scope.pages)))
+          : undefined,
+        complete: scope ? scope.complete === 1 : undefined,
+      };
+    });
+  }
+
   snapshot(id: string, version?: number): CatalogSnapshot {
     const row =
       version === undefined
@@ -192,6 +220,7 @@ export class Storage {
       this.db.exec("ROLLBACK");
       throw error;
     }
+    this.panelCatalogCache = undefined;
     return {
       catalogId,
       version,
@@ -246,10 +275,12 @@ export class Storage {
       .run(name, id);
     if (!result.changes)
       throw new GatewayError("DOCUMENT_NOT_FOUND", "Catalog was not found.");
+    this.panelCatalogCache = undefined;
     return { id, name };
   }
 
   delete(id: string) {
+    this.panelCatalogCache = undefined;
     return {
       id,
       deleted: !!this.db.prepare("DELETE FROM catalog WHERE id = ?").run(id)

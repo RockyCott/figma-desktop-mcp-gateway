@@ -4,12 +4,14 @@ import { setTimeout as delay } from "node:timers/promises";
 import { runInNewContext } from "node:vm";
 import { test } from "node:test";
 import { type z } from "zod";
+import { extraction } from "../packages/protocol/src/catalog.js";
 import { dispatch, result } from "../packages/protocol/src/wire.js";
 
 class MockNode {
   parent: MockNode | null = null;
   children: MockNode[] = [];
   selection: MockNode[] = [];
+  flowStartingPoints: { name: string; nodeId: string }[] = [];
   values = new Map<string, string>();
   constructor(
     readonly id: string,
@@ -181,4 +183,35 @@ test("a compiled sandbox denies test writes to existing or wrong-session targets
   assert.equal(built.width, 640);
   assert.equal(built.height, 240);
   assert.equal(built.layoutSizingHorizontal, "FIXED");
+
+  page.flowStartingPoints.push({ name: "Solicitud", nodeId: built.id });
+  const remote = Object.assign(new MockNode("3:1", "INSTANCE", "Selector"), {
+    getMainComponentAsync: async () =>
+      new MockNode("4:1", "COMPONENT", "Date picker"),
+  });
+  const main = Object.assign(await remote.getMainComponentAsync(), {
+    remote: true,
+    key: "published-key",
+    description: "Shared date picker",
+  });
+  remote.getMainComponentAsync = async () => main;
+  built.appendChild(remote);
+  const saved = await request("catalog_extract", {
+    pageIds: [page.id],
+    limit: 40,
+  });
+  assert.equal(saved.ok, true);
+  if (!saved.ok) return;
+  const { entries } = extraction.parse(JSON.parse(JSON.stringify(saved.data)));
+  assert.deepEqual(entries.find(({ kind }) => kind === "page")?.details, {
+    flowStarts: [{ name: "Solicitud", nodeId: built.id }],
+  });
+  assert.equal(
+    entries.find(({ name }) => name === "Date picker")?.key,
+    "published-key",
+  );
+  assert.equal(
+    entries.find(({ name }) => name === "Date picker")?.importability,
+    "published",
+  );
 });

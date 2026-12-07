@@ -123,6 +123,8 @@ export async function extractCatalog(
       "Test mode excluded document-wide styles, variables and libraries.",
     );
   let scanned = 0;
+  let remainingInstanceLookups = 160;
+  let unresolvedInstances = false;
   let complete = true;
   const add = (entry: Entry) => {
     if (result.length < input.limit) result.push(entry);
@@ -137,7 +139,14 @@ export async function extractCatalog(
       pageId: id,
       kind: "page",
       importability: "reference-only",
+      details: {
+        flowStarts: page.flowStartingPoints.slice(0, 25).map((flow) => ({
+          name: short(flow.name),
+          nodeId: flow.nodeId,
+        })),
+      },
     });
+    const publishedKeys = new Set<string>();
     for (const { node } of walk(page)) {
       if (++scanned > 9000 || result.length >= input.limit) {
         complete = false;
@@ -170,6 +179,47 @@ export async function extractCatalog(
               : {}),
           },
         });
+      }
+      if (node.type === "INSTANCE") {
+        if (remainingInstanceLookups > 0) {
+          remainingInstanceLookups--;
+          try {
+            const source = await node.getMainComponentAsync();
+            if (
+              source?.remote &&
+              source.key &&
+              !publishedKeys.has(source.key)
+            ) {
+              publishedKeys.add(source.key);
+              const set =
+                source.parent?.type === "COMPONENT_SET"
+                  ? source.parent.name
+                  : undefined;
+              add({
+                id: node.id,
+                name:
+                  short(set ? set + " / " + source.name : source.name) ||
+                  "Published component",
+                key: source.key,
+                pageId: id,
+                kind: "component",
+                importability: "published",
+                details: {
+                  source: "placed-instance",
+                  instanceName: short(node.name),
+                  description: short(source.description, 800),
+                  variant: source.variantProperties,
+                  ...(set ? { componentSet: short(set) } : {}),
+                },
+              });
+            }
+          } catch {
+            unresolvedInstances = true;
+          }
+          check();
+        } else {
+          unresolvedInstances = true;
+        }
       }
       if (node.type === "SECTION")
         add({
@@ -208,9 +258,14 @@ export async function extractCatalog(
         add(entry);
     } catch (error) {
       if (kind !== "library") throw error;
-      warnings.push("Published library metadata could not be enumerated.");
-      complete = false;
+      warnings.push("Published variable libraries could not be listed.");
     }
+  }
+  if (unresolvedInstances) {
+    complete = false;
+    warnings.push(
+      "Some placed instances could not be resolved. Save fewer pages or a page with the specific components you need.",
+    );
   }
   if (!complete)
     warnings.push(

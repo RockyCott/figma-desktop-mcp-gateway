@@ -618,3 +618,76 @@ test("incremental catalog refresh preserves untouched pages and marks their fres
     { id: "0:2", stale: false },
   ]);
 });
+
+test("the plugin can choose pages and update the same saved scope", async () => {
+  const fixture = await plugin("Portal demo");
+  const pages = [
+    { id: "0:1", name: "Home" },
+    { id: "0:2", name: "Solicitud" },
+  ];
+  fixture.respond((command, id, input) => {
+    if (command === "page_list") {
+      fixture.tx({ type: "result", id, ok: true, data: { entries: pages } });
+      return;
+    }
+    const { pageIds } = z.object({ pageIds: z.array(z.string()) }).parse(input);
+    fixture.tx({
+      type: "result",
+      id,
+      ok: true,
+      data: {
+        pages: pageIds,
+        complete: true,
+        warnings: [],
+        entries: pages
+          .filter((page) => pageIds.includes(page.id))
+          .map((page) => ({
+            ...page,
+            pageId: page.id,
+            kind: "page",
+            importability: "reference-only",
+          })),
+      },
+    });
+  });
+  const listed = await fixture.control("pages", { limit: 50 });
+  assert.equal(listed.ok, true);
+  if (!listed.ok) return;
+  assert.deepEqual(listed.data, { entries: pages });
+  const both = pages.map(({ id }) => id);
+  const synced = await fixture.control("sync", {
+    name: "Portal · 2 páginas",
+    pageIds: both,
+  });
+  assert.equal(synced.ok, true);
+  if (!synced.ok) return;
+  const { catalogId } = z.object({ catalogId: z.string() }).parse(synced.data);
+  const panelMessage = waitFor(
+    fixture.socket,
+    (value): value is Record<string, unknown> => value.type === "panel",
+  );
+  const updated = await fixture.control("sync", { catalogId, pageIds: both });
+  assert.equal(updated.ok, true);
+  const panel = z
+    .object({
+      catalogs: z.array(
+        z.object({
+          id: z.string(),
+          pages: z.array(z.string()),
+          complete: z.boolean(),
+          version: z.number(),
+        }),
+      ),
+    })
+    .parse(await panelMessage);
+  assert.deepEqual(
+    panel.catalogs.find((catalog) => catalog.id === catalogId),
+    {
+      id: catalogId,
+      pages: both,
+      complete: true,
+      version: 2,
+    },
+  );
+  await fixture.close();
+});

@@ -69,6 +69,8 @@ export class Connection {
     private readonly panel: (state: Panel) => void,
     private readonly preferences: (value: unknown) => void,
     private readonly progress: (value: string) => void,
+    private readonly savedCode: (value?: string) => void,
+    private readonly storageError: () => void,
   ) {
     window.addEventListener("message", this.receive);
     window.addEventListener("securitypolicyviolation", this.blocked);
@@ -88,7 +90,7 @@ export class Connection {
     if (!token.safeParse(options.secret).success) {
       this.status(
         "Disconnected",
-        "Enter the 64-character pairing code from npm run setup.",
+        "Pega el código completo que muestra la terminal.",
       );
       return;
     }
@@ -112,7 +114,7 @@ export class Connection {
 
   private open(retry: boolean) {
     if (!this.options || !this.meta) {
-      this.status("Disconnected", "Figma document metadata is still loading.");
+      this.status("Disconnected", "Figma todavía está abriendo el archivo.");
       return;
     }
     const options = this.options;
@@ -141,7 +143,7 @@ export class Connection {
       if (socket === this.socket)
         this.status(
           "Disconnected",
-          "Gateway unavailable. Check the service and plugin manifest.",
+          "No encontramos la conexión local. Ejecuta npm run start e inténtalo de nuevo.",
         );
     };
     socket.onclose = () => {
@@ -162,11 +164,11 @@ export class Connection {
           (0.8 + Math.random() * 0.4);
         this.status(
           "Reconnecting",
-          "The gateway connection closed. Retrying locally.",
+          "Se cortó la conexión. Estamos reintentando.",
         );
         this.timer = window.setTimeout(() => this.open(true), delay);
       } else if (!refused)
-        this.status("Disconnected", "The gateway connection closed.");
+        this.status("Disconnected", "Se cerró la conexión local.");
     };
     socket.onmessage = ({ data }) => {
       if (
@@ -184,7 +186,7 @@ export class Connection {
       if (!verified) {
         const incoming = challenge.safeParse(message);
         if (!incoming.success) {
-          refuse("The local listener did not prove its identity.");
+          refuse("No se pudo verificar la conexión local.");
           return;
         }
         const server = incoming.data;
@@ -197,9 +199,7 @@ export class Connection {
             ),
           );
         if (server.proof !== sign("gateway")) {
-          refuse(
-            "Pairing code mismatch or another process is using the configured port.",
-          );
+          refuse("El código no coincide. Vuelve a copiarlo con npm run setup.");
           return;
         }
         verified = true;
@@ -234,8 +234,8 @@ export class Connection {
         this.status(
           "Connected",
           this.useHttp
-            ? "Local gateway authenticated over HTTP"
-            : "Local gateway authenticated over WebSocket",
+            ? "Conexión local autenticada por HTTP"
+            : "Conexión local autenticada por WebSocket",
         );
         return;
       }
@@ -322,6 +322,16 @@ export class Connection {
       return;
     }
     if (!body || typeof body !== "object" || !("type" in body)) return;
+    if (body.type === "saved-code") {
+      this.savedCode(
+        token.safeParse("code" in body ? body.code : undefined).data,
+      );
+      return;
+    }
+    if (body.type === "saved-code-error") {
+      this.storageError();
+      return;
+    }
     if (body.type === "preferences" && "value" in body) {
       this.preferences(body.value);
       return;
@@ -372,7 +382,7 @@ export class Connection {
     this.failActive();
     this.sendLocal({ type: "detach" });
     this.document(undefined, this.meta);
-    this.status("Disconnected", "Pair this Figma file with the local gateway.");
+    this.status("Disconnected", "Este archivo está desconectado.");
   }
   close() {
     window.clearTimeout(this.bootstrap);

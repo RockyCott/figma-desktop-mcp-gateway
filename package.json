@@ -12,6 +12,7 @@
     "packages/*"
   ],
   "scripts": {
+    "local": "node scripts/local.mjs",
     "build": "node scripts/build.mjs",
     "typecheck": "tsc --noEmit && tsc -p apps/figma-plugin/tsconfig.sandbox.json",
     "test": "npm run build && node --test dist/tests/*.test.js",

@@ -17,6 +17,7 @@ import {
   dispatch,
   docMeta,
   errorBody,
+  token,
 } from "../../../packages/protocol/src/wire.js";
 import { handlers, type Context } from "./handlers.js";
 import { nodeById, pageOf, short, testSuffix } from "./nodes.js";
@@ -32,6 +33,7 @@ const uiCommand = z.discriminatedUnion("type", [
   z.strictObject({ type: z.literal("detach") }),
   z.strictObject({ type: z.literal("mode"), mode: access }),
   z.strictObject({ type: z.literal("settings"), value: preferences }),
+  z.strictObject({ type: z.literal("remember-code"), code: token.nullable() }),
   z.strictObject({
     type: z.literal("resize"),
     width: z.number().int().min(360).max(850),
@@ -267,9 +269,12 @@ figma.ui.onmessage = (incoming: unknown) => {
     case "init":
       if (channel && data.channel !== channel) return;
       channel = data.channel;
-      void figma.clientStorage
-        .getAsync("settings")
-        .then((stored: unknown) => {
+      void Promise.all([
+        figma.clientStorage.getAsync("settings").catch(() => undefined),
+        figma.clientStorage.getAsync("pairing-code").catch(() => undefined),
+      ])
+        .then(([stored, code]: unknown[]) => {
+          sendToPanel({ type: "saved-code", code: token.safeParse(code).data });
           if (!session)
             settings = preferences.safeParse(stored).data ?? settings;
         })
@@ -299,6 +304,14 @@ figma.ui.onmessage = (incoming: unknown) => {
         .setAsync("settings", settings)
         .catch(() => undefined);
       notify();
+      break;
+    case "remember-code":
+      if (data.code && !session) return;
+      void (
+        data.code
+          ? figma.clientStorage.setAsync("pairing-code", data.code)
+          : figma.clientStorage.deleteAsync("pairing-code")
+      ).catch(() => sendToPanel({ type: "saved-code-error" }));
       break;
     case "resize":
       figma.ui.resize(data.width, data.height);

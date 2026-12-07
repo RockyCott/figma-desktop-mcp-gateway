@@ -60,7 +60,7 @@ const css = await readFile("apps/figma-plugin/src/ui.css", "utf8");
 const script = ui.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 await writeFile(
   plugin + "/ui.html",
-  '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Figma Gateway</title><style>' +
+  '<!doctype html><html lang="es"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Figma Gateway</title><style>' +
     css +
     '</style><div id="root"></div><script>' +
     script +

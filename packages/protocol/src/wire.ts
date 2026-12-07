@@ -211,6 +211,8 @@ export const control = z.strictObject({
     "decide",
     "cancel",
     "sync",
+    "pages",
+    "client_setup",
     "search_catalog",
     "export_catalog",
     "import_catalog",
@@ -257,6 +259,8 @@ export const panelState = z.strictObject({
         version: z.number().int(),
         updatedAt: z.string(),
         count: z.number().int(),
+        pages: z.array(id).max(12).optional(),
+        complete: z.boolean().optional(),
       }),
     )
     .max(100),

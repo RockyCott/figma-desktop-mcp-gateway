@@ -4,6 +4,7 @@ import {
   clearInterval,
   clearTimeout,
 } from "node:timers";
+import { fileURLToPath } from "node:url";
 import { randomUUID } from "node:crypto";
 import { createServer, type Server } from "node:http";
 import { WebSocket, WebSocketServer } from "ws";
@@ -585,6 +586,8 @@ export class Gateway {
       const clients = [...this.peers].filter(
         (peer) => peer.role === "client",
       ).length;
+      if (!this.live.size) return;
+      const catalogs = this.store.panelCatalogs();
       for (const [ref, peer] of this.live) {
         try {
           this.send(peer.socket, {
@@ -597,7 +600,7 @@ export class Gateway {
               .filter((plan) => plan.view.documentRef === ref)
               .slice(0, 30)
               .map((plan) => plan.view),
-            catalogs: this.store.catalogs(),
+            catalogs,
           });
         } catch {
           this.drop(peer);
@@ -1183,6 +1186,23 @@ export class Gateway {
         plan.view.status = decision.approve ? "approved" : "rejected";
         this.publish();
         return { status: plan.view.status };
+      }
+      case "client_setup":
+        z.strictObject({}).parse(input);
+        return {
+          command: process.execPath,
+          argument: fileURLToPath(new URL("./mcp.js", import.meta.url)),
+        };
+      case "pages": {
+        const data = commands.page_list.parse(input);
+        const response = await this.run(
+          ref,
+          "page_list",
+          data,
+          peer.id,
+          signal,
+        );
+        return response.value;
       }
       case "sync": {
         const data = args.syncArgs.omit({ documentRef: true }).parse(input);

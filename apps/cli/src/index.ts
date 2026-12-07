@@ -44,18 +44,23 @@ async function main() {
   switch (action) {
     case "setup":
       await stat(manifest);
-      console.log("Figma development manifest\n" + manifest);
       console.log(
-        "\nLoopback endpoint\nws://localhost:" + config.port + "/plugin",
+        "Archivo para importar en Figma Desktop (manifest.json)\n" + manifest,
       );
       console.log(
-        "\nPairing code for the Figma plugin\n" + config.secrets.plugin,
+        "\nDirección de la conexión local\nws://localhost:" +
+          config.port +
+          "/plugin",
       );
       console.log(
-        "\nRun npm run start, import the manifest in Figma Desktop, open the plugin, and enter the pairing code.",
+        "\nCódigo de conexión para el plugin de Figma\n" +
+          config.secrets.plugin,
       );
       console.log(
-        "Run node dist/cli.js configure to display the local client command.",
+        "\nImporta el manifiesto en Figma Desktop. Abre el plugin y pega el código.",
+      );
+      console.log(
+        "Para configurar tu asistente de IA, ejecuta node dist/cli.js configure.",
       );
       if (config.port !== DEFAULT_PORT)
         console.log(
@@ -67,7 +72,7 @@ async function main() {
       json({
         command: process.execPath,
         args: [mcp],
-        ...(process.env.FIGMA_GATEWAY_HOME
+        ...(process.env.FIGMA_GATEWAY_HOME || process.env.FIGMA_GATEWAY_PORT
           ? {
               env: {
                 FIGMA_GATEWAY_HOME: config.dir,
