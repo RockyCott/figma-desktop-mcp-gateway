@@ -6,5 +6,8 @@
   "ui": "ui.html",
   "editorType": ["figma"],
   "documentAccess": "dynamic-page",
-  "networkAccess": { "allowedDomains": ["none"], "devAllowedDomains": ["ws://127.0.0.1:18767"] }
+  "networkAccess": {
+    "allowedDomains": ["none"],
+    "devAllowedDomains": ["http://localhost:18767", "ws://localhost:18767"]
+  }
 }

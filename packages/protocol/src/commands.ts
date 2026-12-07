@@ -44,7 +44,17 @@ const appearance = {
 
 export const createNode = z.strictObject({
   ...appearance,
-  type: z.enum(["FRAME", "SECTION", "TEXT", "RECTANGLE", "ELLIPSE", "LINE", "VECTOR", "COMPONENT", "INSTANCE"]),
+  type: z.enum([
+    "FRAME",
+    "SECTION",
+    "TEXT",
+    "RECTANGLE",
+    "ELLIPSE",
+    "LINE",
+    "VECTOR",
+    "COMPONENT",
+    "INSTANCE",
+  ]),
   componentId: id.optional(),
   componentKey: id.optional(),
 });
@@ -65,14 +75,33 @@ export const screenSpec = z.strictObject({
   layers: z.array(screenLayer).min(1).max(120),
 });
 
-const nodeTarget = { nodeId: id.describe("Exact Figma node ID from this document") };
-const pageTarget = { pageId: id.describe("Exact Figma page ID from figma_page_list") };
-const range = { offset: index.default(0), limit: z.number().int().min(1).max(100).default(40) };
+const nodeTarget = {
+  nodeId: id.describe("Exact Figma node ID from this document"),
+};
+const pageTarget = {
+  pageId: id.describe("Exact Figma page ID from figma_page_list"),
+};
+const range = {
+  offset: index.default(0),
+  limit: z.number().int().min(1).max(100).default(40),
+};
 
 export const inspectDelete = z.strictObject({
   ...nodeTarget,
 });
-const applyDelete = inspectDelete.extend({ fingerprint: z.string().max(512_000), expiresAt: z.number().int().positive(), revision: index.max(Number.MAX_SAFE_INTEGER) });
+const applyDelete = inspectDelete.extend({
+  fingerprint: z.string().max(512_000),
+  expiresAt: z.number().int().positive(),
+  revision: index.max(Number.MAX_SAFE_INTEGER),
+});
+const newVariable = {
+  name,
+  collectionId: id.optional(),
+  collectionName: name.optional(),
+  modeId: id.optional(),
+  aliasId: id.optional(),
+};
+
 export const commands = {
   document_info: z.strictObject({}),
   page_list: z.strictObject(range),
@@ -86,9 +115,16 @@ export const commands = {
     ...range,
   }),
   node_search: z.strictObject({
-    ...pageTarget, query: z.string().max(160).default(""), type: z.string().max(32).optional(), ...range,
+    ...pageTarget,
+    query: z.string().max(160).default(""),
+    type: z.string().max(32).optional(),
+    ...range,
   }),
-  node_select: z.strictObject({ ...pageTarget, nodeIds: z.array(id).max(30), focus: z.boolean().default(true) }),
+  node_select: z.strictObject({
+    ...pageTarget,
+    nodeIds: z.array(id).max(30),
+    focus: z.boolean().default(true),
+  }),
   node_create: createNode.extend({ parentId: id }),
   node_update: z.strictObject({ ...nodeTarget, ...appearance }),
   node_arrange: z.strictObject({
@@ -100,37 +136,133 @@ export const commands = {
   node_group: z.strictObject({ nodeIds: z.array(id).min(2).max(30), name }),
   node_ungroup: z.strictObject(nodeTarget),
   selection_get: z.strictObject({}),
-  text_fonts: z.strictObject({ query: z.string().max(160).default(""), ...range }),
-  component_use: z.strictObject({ parentId: id, componentId: id.optional(), key: id.optional(), name: name.optional() })
-    .refine((input) => !!(input.componentId || input.key), "Provide a local componentId or a published key"),
+  text_fonts: z.strictObject({
+    query: z.string().max(160).default(""),
+    ...range,
+  }),
+  text_style_range: z
+    .strictObject({
+      ...nodeTarget,
+      start: index,
+      end: index,
+      font: font.optional(),
+      styleId: id.optional(),
+      color: color.optional(),
+      fontSize: z.number().min(1).max(512).optional(),
+    })
+    .refine(
+      (input) =>
+        input.start < input.end &&
+        !!(input.font || input.styleId || input.color || input.fontSize),
+      "Provide a non-empty range and at least one text property",
+    ),
+  style_create: z.discriminatedUnion("kind", [
+    z.strictObject({ kind: z.literal("paint"), name, color }),
+    z.strictObject({
+      kind: z.literal("text"),
+      name,
+      font,
+      fontSize: z.number().min(1).max(512),
+    }),
+  ]),
+  variable_create: z
+    .discriminatedUnion("type", [
+      z.strictObject({
+        ...newVariable,
+        type: z.literal("COLOR"),
+        value: color.optional(),
+      }),
+      z.strictObject({
+        ...newVariable,
+        type: z.literal("FLOAT"),
+        value: z.number().min(-100_000).max(100_000).optional(),
+      }),
+      z.strictObject({
+        ...newVariable,
+        type: z.literal("STRING"),
+        value: z.string().max(8000).optional(),
+      }),
+      z.strictObject({
+        ...newVariable,
+        type: z.literal("BOOLEAN"),
+        value: z.boolean().optional(),
+      }),
+    ])
+    .refine(
+      (input) =>
+        !!input.collectionId !== !!input.collectionName &&
+        (input.value !== undefined) !== !!input.aliasId,
+      "Choose one collection ID or new collection name, and one initial value or alias ID",
+    ),
+  component_use: z
+    .strictObject({
+      parentId: id,
+      componentId: id.optional(),
+      key: id.optional(),
+      name: name.optional(),
+    })
+    .refine(
+      (input) => !!(input.componentId || input.key),
+      "Provide a local componentId or a published key",
+    ),
   component_set: z.strictObject({ nodeIds: z.array(id).min(2).max(30), name }),
   component_update: z.strictObject({
     ...nodeTarget,
     componentId: id.optional(),
-    properties: z.record(name, z.union([z.string().max(8000), z.boolean()])).optional(),
+    properties: z
+      .record(name, z.union([z.string().max(8000), z.boolean()]))
+      .optional(),
   }),
-  token_list: z.strictObject({ kind: z.enum(["variable", "collection", "style", "library"]), ...range }),
-  token_apply: z.strictObject({
-    ...nodeTarget,
-    kind: z.enum(["variable", "style"]),
-    id: id.optional(),
-    key: id.optional(),
-    field: z.enum(["fill", "stroke", "text", "effect", "grid", "width", "height", "opacity", "itemSpacing", "cornerRadius"]),
-  }).refine((input) => !!(input.id || input.key), "Provide a local token ID or published key"),
+  token_list: z.strictObject({
+    kind: z.enum(["variable", "collection", "style", "library"]),
+    ...range,
+  }),
+  token_apply: z
+    .strictObject({
+      ...nodeTarget,
+      kind: z.enum(["variable", "style"]),
+      id: id.optional(),
+      key: id.optional(),
+      field: z.enum([
+        "fill",
+        "stroke",
+        "text",
+        "effect",
+        "grid",
+        "width",
+        "height",
+        "opacity",
+        "itemSpacing",
+        "cornerRadius",
+      ]),
+    })
+    .refine(
+      (input) => !!(input.id || input.key),
+      "Provide a local token ID or published key",
+    ),
   image_place: z.strictObject({
-    parentId: id, name, width: dimension, height: dimension,
+    parentId: id,
+    name,
+    width: dimension,
+    height: dimension,
     base64: z.base64().min(4).max(2_000_000),
   }),
   prototype_read: z.strictObject(nodeTarget),
   prototype_link: z.strictObject({ ...nodeTarget, destinationId: id }),
   export_node: z.strictObject({
-    ...nodeTarget, format: z.enum(["PNG", "JPG", "SVG", "PDF"]).default("PNG"),
+    ...nodeTarget,
+    format: z.enum(["PNG", "JPG", "SVG", "PDF"]).default("PNG"),
     scale: z.number().min(0.1).max(3).default(1),
   }),
   catalog_extract: z.strictObject({
-    pageIds: z.array(id).min(1).max(12), limit: z.number().int().min(1).max(600).default(300),
+    pageIds: z.array(id).min(1).max(12),
+    limit: z.number().int().min(1).max(600).default(300),
   }),
-  design_screen: z.strictObject({ parentId: id, spec: screenSpec, dryRun: z.boolean().default(true) }),
+  design_screen: z.strictObject({
+    parentId: id,
+    spec: screenSpec,
+    dryRun: z.boolean().default(true),
+  }),
   design_find_screen: z.strictObject({ ...pageTarget, key: name }),
   design_review: z.strictObject(nodeTarget),
   _delete_check: inspectDelete,
@@ -141,20 +273,49 @@ export type Command = keyof typeof commands;
 export type Input<K extends Command> = z.output<(typeof commands)[K]>;
 export type Access = z.infer<typeof access>;
 export const commandName = z.custom<Command>(
-  (value) => typeof value === "string" && Object.prototype.hasOwnProperty.call(commands, value),
+  (value) =>
+    typeof value === "string" &&
+    Object.prototype.hasOwnProperty.call(commands, value),
   "Unknown Figma command",
 );
 export const commandAccess: Record<Command, Access> = {
-  document_info: "read", page_list: "read", page_create: "create", page_rename: "edit", page_navigate: "edit",
-  node_inspect: "read", node_search: "read", node_select: "edit", node_create: "create", node_update: "edit",
-  node_arrange: "edit", node_group: "edit", node_ungroup: "edit", selection_get: "read", text_fonts: "read",
-  component_use: "create", component_set: "edit", component_update: "edit", token_list: "read",
-  token_apply: "edit", image_place: "create", prototype_read: "read", prototype_link: "edit",
-  export_node: "read", catalog_extract: "read", design_screen: "create", design_find_screen: "read",
-  design_review: "read", _delete_check: "full", _delete_apply: "full",
+  document_info: "read",
+  page_list: "read",
+  page_create: "create",
+  page_rename: "edit",
+  page_navigate: "edit",
+  node_inspect: "read",
+  node_search: "read",
+  node_select: "edit",
+  node_create: "create",
+  node_update: "edit",
+  node_arrange: "edit",
+  node_group: "edit",
+  node_ungroup: "edit",
+  selection_get: "read",
+  text_fonts: "read",
+  text_style_range: "edit",
+  style_create: "create",
+  variable_create: "create",
+  component_use: "create",
+  component_set: "edit",
+  component_update: "edit",
+  token_list: "read",
+  token_apply: "edit",
+  image_place: "create",
+  prototype_read: "read",
+  prototype_link: "edit",
+  export_node: "read",
+  catalog_extract: "read",
+  design_screen: "create",
+  design_find_screen: "read",
+  design_review: "read",
+  _delete_check: "full",
+  _delete_apply: "full",
 };
 export function requiredAccess(command: Command, input: unknown): Access {
-  if (command === "design_screen" && (input as Input<"design_screen">).dryRun) return "read";
+  if (command === "design_screen" && (input as Input<"design_screen">).dryRun)
+    return "read";
   return commandAccess[command];
 }
 export function permitted(mode: Access, required: Access) {

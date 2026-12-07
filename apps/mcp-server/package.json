@@ -1,1 +1,6 @@
-{ "name": "@figma-gateway/mcp-server", "version": "0.1.0", "private": true, "type": "module" }
+{
+  "name": "@figma-gateway/mcp-server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module"
+}

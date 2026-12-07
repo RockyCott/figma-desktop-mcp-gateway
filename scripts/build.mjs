@@ -17,7 +17,12 @@ const entries = {
   cli: "apps/cli/src/index.ts",
   gateway: "apps/gateway/src/index.ts",
   mcp: "apps/mcp-server/src/index.ts",
-  ...Object.fromEntries(globSync("tests/*.test.ts").map((file) => [file.replace(/\.ts$/, ""), file])),
+  ...Object.fromEntries(
+    globSync("tests/*.test.ts").map((file) => [
+      file.replace(/\.ts$/, ""),
+      file,
+    ]),
+  ),
 };
 const [, , ui] = await Promise.all([
   build({
@@ -34,6 +39,9 @@ const [, , ui] = await Promise.all([
     entryPoints: ["apps/figma-plugin/src/sandbox.ts"],
     bundle: true,
     target: "es2017",
+    // Figma's sandbox rejects import-like syntax in dependency comments.
+    minifyWhitespace: true,
+    legalComments: "none",
     format: "iife",
     outfile: plugin + "/sandbox.js",
     define,
@@ -53,8 +61,19 @@ const script = ui.outputFiles[0].text.replace(/<\/script/gi, "<\\/script");
 await writeFile(
   plugin + "/ui.html",
   '<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Figma Gateway</title><style>' +
-    css + '</style><div id="root"></div><script>' + script + "</script></html>",
+    css +
+    '</style><div id="root"></div><script>' +
+    script +
+    "</script></html>",
 );
-const manifest = JSON.parse(await readFile("apps/figma-plugin/manifest.json", "utf8"));
-manifest.networkAccess.devAllowedDomains = ["ws://127.0.0.1:" + port];
-await writeFile(plugin + "/manifest.json", JSON.stringify(manifest, null, 2) + "\n");
+const manifest = JSON.parse(
+  await readFile("apps/figma-plugin/manifest.json", "utf8"),
+);
+manifest.networkAccess.devAllowedDomains = [
+  "http://localhost:" + port,
+  "ws://localhost:" + port,
+];
+await writeFile(
+  plugin + "/manifest.json",
+  JSON.stringify(manifest, null, 2) + "\n",
+);

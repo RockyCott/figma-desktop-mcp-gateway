@@ -7,13 +7,17 @@ import { addTools } from "./tools.js";
 
 const bridge = new Client();
 const handle = serveStdio(() => {
-  const server = new McpServer({ name: service, version: VERSION }, { instructions });
+  const server = new McpServer(
+    { name: service, version: VERSION },
+    { instructions },
+  );
   addTools(server, bridge);
   addKnowledge(server, bridge);
   return server;
 });
 process.stdin.once("end", () => bridge.close());
-for (const event of ["SIGTERM", "SIGINT"] as const) process.once(event, () => {
-  bridge.close();
-  void handle.close();
-});
+for (const event of ["SIGTERM", "SIGINT"] as const)
+  process.once(event, () => {
+    bridge.close();
+    void handle.close();
+  });

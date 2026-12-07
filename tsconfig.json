@@ -7,14 +7,9 @@
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "skipLibCheck": true,
-    "types": [
-      "node"
-    ],
+    "types": ["node"],
     "jsx": "react-jsx",
-    "lib": [
-      "ES2023",
-      "DOM"
-    ],
+    "lib": ["ES2023", "DOM"],
     "noEmit": true
   },
   "include": [
@@ -28,6 +23,7 @@
     "apps/figma-plugin/src/handlers.ts",
     "apps/figma-plugin/src/nodes.ts",
     "apps/figma-plugin/src/catalog.ts",
-    "apps/figma-plugin/src/design.ts"
+    "apps/figma-plugin/src/design.ts",
+    "apps/figma-plugin/src/authoring.ts"
   ]
 }
